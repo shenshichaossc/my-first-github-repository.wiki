@@ -1,0 +1,273 @@
+introduction
+官网：https://www.elastic.co/guide/en/elasticsearch/reference/6.7/docs.html
+
+中文翻译版本：https://aqlu.gitbooks.io/elasticsearch-reference/content/Document_APIS/Index_API.html （Elasticsearch Reference [5.3]（中文翻译））
+
+                         https://elasticsearch.apachecn.org/#/docs/81
+
+This section starts with a short introduction to Elasticsearch’s data replication model, followed by a detailed description of the following CRUD APIs:
+
+
+
+Single document APIs  单文档API
+
+Index API
+Get API
+Delete API
+Update API
+Multi-document APIs   多文档API
+
+Multi Get API
+Bulk API
+Delete By Query API
+Update By Query API
+Reindex API
+
+note
+
+All CRUD APIs are single-index APIs. The index parameter accepts a single index name, or an alias which points to a single index.
+
+一、Index API
+The index API adds or updates a JSON document in a specific index, making it searchable.
+
+for example， The following example inserts the JSON document into the "twitter" index with an id of 1:
+
+example: inserts the JSON document into the "twitter" index with an id of 1  Expand source
+note
+
+Replica shards may not all be started when an indexing operation successfully returns (by default, only the primary is required, but this behavior can be changed).
+
+In that case, total will be equal to the total shards based on the number_of_replicas setting and successful will be equal to the number of shards started (primary plus replicas).
+
+If there were no failures, the failed will be 0.
+
+当创建索引操作成功时，副本的分片有可能还没开始做（默认情况下，只有主分片才是必须的，但是这个行为是可以修改）。在这个场景中，total将等于基于number_of_replicas设置的所有分片数，successful将会等于已成功的分片数（主分片+副本分片）。如果没有失败的分片，failed将会为0。
+
+  1.1 Automatic Index Creation  自动创建索引
+The index operation automatically creates an index if it does not already exist, and applies any index templates that are configured. 
+
+如果索引尚不存在，则索引操作会自动创建索引，
+
+The index operation also creates a dynamic mapping if one does not already exist。By default, new fields and objects will automatically be added to the mapping definition if needed. 
+
+并且没有指定mapping，ES会自动为特定类型创建 dynamic type mapping( 动态类型映射 )， 如果没有指定mapping， ES会根据数据类型自动创建mapping
+
+1.1.1 action.auto_create_index 的配置：
+（1）"action.auto_create_index"  = "true":  Automatic index creation is controlled by the action.auto_create_index setting. This setting defaults to true, meaning that indices are always automatically created.  默认自动创建索引是开启的 ， 
+
+ （2）"action.auto_create_index": "twitter,index10,-index1*,+ind*"  ： Automatic index creation can be permitted only for indices matching certain patterns by changing the value of this setting to a comma-separated list of these patterns. It can also be explicitly permitted and forbidden by prefixing patterns in the list with a + or -. 
+
+自动创建所以库可以基于一定规则的黑白名单列表，例如，设置action.auto_create_index 为 +aaa*,-bbb*,+ccc*,-* （ +表示允许，-表示不允许）。   
+
+（3）"index.mapper.dynamic" ="false" 可以通过将index.mapper.dynamic设置为false作为索引设置来禁用自动映射创建。
+
+example  Expand source
+The index API adds or updates a JSON document in a specific index, making it searchable.
+
+for example， The following example inserts the JSON document into the "twitter" index with an id of 1:
+
+example: inserts the JSON document into the "twitter" index with an id of 1  Expand source
+note
+
+Replica shards may not all be started when an indexing operation successfully returns (by default, only the primary is required, but this behavior can be changed).
+
+In that case, total will be equal to the total shards based on the number_of_replicas setting and successful will be equal to the number of shards started (primary plus replicas).
+
+If there were no failures, the failed will be 0.
+
+当创建索引操作成功时，副本的分片有可能还没开始做（默认情况下，只有主分片才是必须的，但是这个行为是可以修改）。在这个场景中，total将等于基于number_of_replicas设置的所有分片数，successful将会等于已成功的分片数（主分片+副本分片）。如果没有失败的分片，failed将会为0。
+
+  1.1 Automatic Index Creation  自动创建索引
+The index operation automatically creates an index if it does not already exist, and applies any index templates that are configured. 
+
+如果索引尚不存在，则索引操作会自动创建索引，
+
+The index operation also creates a dynamic mapping if one does not already exist。By default, new fields and objects will automatically be added to the mapping definition if needed. 
+
+并且没有指定mapping，ES会自动为特定类型创建 dynamic type mapping( 动态类型映射 )， 如果没有指定mapping， ES会根据数据类型自动创建mapping
+
+1.1.1 action.auto_create_index 的配置：
+（1）"action.auto_create_index"  = "true":  Automatic index creation is controlled by the action.auto_create_index setting. This setting defaults to true, meaning that indices are always automatically created.  默认自动创建索引是开启的 ， 
+
+ （2）"action.auto_create_index": "twitter,index10,-index1*,+ind*"  ： Automatic index creation can be permitted only for indices matching certain patterns by changing the value of this setting to a comma-separated list of these patterns. It can also be explicitly permitted and forbidden by prefixing patterns in the list with a + or -. 
+
+自动创建所以库可以基于一定规则的黑白名单列表，例如，设置action.auto_create_index 为 +aaa*,-bbb*,+ccc*,-* （ +表示允许，-表示不允许）。   
+
+（3）"index.mapper.dynamic" ="false" 可以通过将index.mapper.dynamic设置为false作为索引设置来禁用自动映射创建。
+
+example  Expand source
+1.2 Operation Type
+The index operation also accepts an op_type that can be used to force a create operation, allowing for "put-if-absent" behavior. When create is used, the index operation will fail if a document by that id already exists in the index.
+
+索引操作还接受op_type可用于强制create操作的操作，允许“put-if-absent”行为。当 使用create时，如果该ID在文档中的索引已经存在则操作将失败。
+
+example:  Expand source
+1.3 Automatic ID Generation  自动生成ID
+The index operation can be executed without specifying the id. In such a case, an id will be generated automatically. In addition, the op_type will automatically be set to create.
+
+可以在不指定 ID 的情况下执行索引操作。在这种情况下，将自动生成id。此外，op_type将自动设置为create， 如果索引不存在会报错，不会自动创建索引。
+
+ Here is an example (note the POST used instead of PUT) 这里是一个例子（注意使用的是POST，而不是PUT）：
+
+example  Expand source
+
+1.4  Optimistic concurrency control  乐观并发控制   
+Index operations can be made conditional and only be performed if the last modification to the document was assigned the sequence number and primary term specified by the if_seq_no and if_primary_term parameters. If a mismatch is detected, the operation will result in a VersionConflictException and a status code of 409.
+
+ 创建索引时遵守版本号控制， 乐观锁。 如果版本号验证不通过，会抛异常“VersionConflictException”
+
+See Optimistic concurrency control for more details.
+
+1.5   Routing 路由
+1.5.1 定义：
+By default, shard placement ? or routing ? is controlled by using a hash of the document’s id value.   默认, 通过文档ID的hash值来确定分片位置或者路由信息。
+
+当索引一个文档的时候，文档会被存储到一个主分片中。 Elasticsearch 如何知道一个文档应该存放到哪个分片中呢？当我们创建文档时，它如何决定这个文档应当被存储在分片 1 还是分片 2 中呢？
+
+首先这肯定不会是随机的，否则将来要获取文档的时候我们就不知道从何处寻找了。实际上，这个过程是根据下面这个公式决定的：
+
+1.5.2 公式：  shard = hash(routing) % number_of_primary_shards
+ routing 是一个可变值，默认是文档的 _id ，也可以设置成一个自定义的值； number_of_primary_shards ：主分片数量
+
+ routing 通过 hash 函数生成一个数字，然后这个数字再除以 number_of_primary_shards （主分片的数量）后得到 余数 。这个分布在 0 到 number_of_primary_shards-1 之间的余数，就是我们所寻求的文档所在分片的位置。
+
+1.5.3 主分片数量不可修改的原因：
+     这就解释了为什么我们要在创建索引的时候就确定好主分片的数量  并且永远不会改变这个数量：因为如果数量变化了，那么所有之前路由的值都会无效，文档也再也找不到了。
+
+1.5.4 自定义路由： 通过routing 参数指定路由到哪个分片
+所有的文档 API（ get 、 index 、 delete 、 bulk 、 update 以及 mget ）都接受一个叫做 routing 的路由参数 ，通过这个参数我们可以自定义文档到分片的映射。
+
+自定义路由的作用：一个自定义的路由参数可以用来确保所有相关的文档——例如所有属于同一个用户的文档——都被存储到同一个分片中。
+
+example: 自定义路由  Expand source
+
+
+学习ElasticSearch必须要认清ElasticSearch和Lucene的关系：ElasticSearch是建立在一组Lucene索引基础上的抽象层， 它的每一个 shard（无论primary 和 replica）都是一个完整和独立的Lucene索引实例。说白了，也就是在一组Lucene索引上建了 "another level of indirection"，这层indirection带来的好处就是 : 分布式、可扩展和强容错的索引集群系统。其实，Lucene索引本身也是一层indirection， 真正的索引内容是存储在被称为segment单元中。一个Lucene索引由多个segment组成，segment是immutable的，也就是创建后不能再修改的，各种索引内容的缓存也都是基于每个segment的。
+
+
+1.5.4 Distributed 分布式
+The index operation is directed to the primary shard based on its route (see the Routing section above) and performed on the actual node containing this shard. After the primary shard completes the operation, if needed, the update is distributed to applicable replicas.
+
+index操作会根据路由信息定向到主分片，并在主分片所在的实际节点上执行。在主分片操作完成后，会根据设置分布更新到可用的副本上。
+
+
+
+1.5.5 Timeout
+The primary shard assigned to perform the index operation might not be available when the index operation is executed. Some reasons for this might be that the primary shard is currently recovering from a gateway or undergoing relocation. By default, the index operation will wait on the primary shard to become available for up to 1 minute before failing and responding with an error. The timeout parameter can be used to explicitly specify how long it waits.
+
+执行索引操作时分配的主分片可能不可用。这种情况的一些原因可能是主分片当前正在从网关恢复或正在进行重分配。默认情况下，索引操作将在主分片上等待最多1分钟，然后失败并响应错误。 timeout参数可以用于显式指定等待时间
+
+example  Expand source
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+二、Optimistic concurrency control  乐观版本控制
+Elasticsearch is distributed. When documents are created, updated, or deleted, the new version of the document has to be replicated to other nodes in the cluster. Elasticsearch is also asynchronous and concurrent, meaning that these replication requests are sent in parallel, and may arrive at their destination out of sequence. Elasticsearch needs a way of ensuring that an older version of a document never overwrites a newer version.
+
+Elasticsearch是分布式的。创建，更新或删除文档时，必须将新版本的文档复制到群集中的其他节点。Elasticsearch也是异步和并发的，这意味着这些复制请求是并行发送的，并且可能不按顺序到达目的地。Elasticsearch需要一种方法来确保旧版本的文档永远不会覆盖较新的版本。为确保较旧版本的文档不会覆盖较新版本，对文档执行的每个操作都会由协调该更改的主分片分配序列号。每次操作都会增加序列号，因此保证较新的操作具有比旧操作更高的序列号。然后，Elasticsearch可以使用序列号操作来确保更新的文档版本永远不会被分配给它的序列号更小的更改覆盖。
+
+
+
+sequence number(序列号) : To ensure an older version of a document doesn’t overwrite a newer version, every operation performed to a document is assigned a sequence number by the primary shard that coordinates that change. The sequence number is increased with each operation and thus newer operations are guaranteed to have a higher sequence number than older operations. Elasticsearch can then use the sequence number of operations to make sure a newer document version is never overridden by a change that has a smaller sequence number assigned to it.
+
+为确保较旧版本的文档不会覆盖较新版本，对文档执行的每个操作都会由协调该更改的主分片分配序列号。每次操作都会增加序列号，因此保证较新的操作具有比旧操作更高的序列号。然后，Elasticsearch可以使用序列号操作来确保更新的文档版本永远不会被分配给它的序列号更小的更改覆盖。
+
+ 
+
+example  Expand source
+_seq_no  序列号
+参考： https://zhuanlan.zhihu.com/p/34680841
+
+严格递增的顺序号，每个文档一个，Shard级别严格递增，保证后写入的Doc的_seq_no大于先写入的Doc的_seq_no。
+
+任何类型的写操作，包括index、create、update和Delete，都会生成一个_seq_no。
+
+_seq_no在Primary Node中由SequenceNumbersService生成，但其实真正产生这个值的是LocalCheckpointTracker，每次递增1：
+
+/**  * The next available sequence number.  */
+    private volatile long nextSeqNo;
+    /**  * Issue the next sequence number.  *  * @return the next assigned sequence number  */
+    synchronized long generateSeqNo() {
+        return nextSeqNo++;
+    }
+每个文档在使用Lucene的document操作接口之前，会获取到一个_seq_no，这个_seq_no会以系统保留Field的名义存储到Lucene中，文档写入Lucene成功后，会标记该seq_no为完成状态，这时候会使用当前seq_no更新local_checkpoint。
+
+checkpoint分为local_checkpoint和global_checkpoint，主要是用于保证有序性，以及减少Shard恢复时数据拷贝的数据拷贝量，更详细的介绍可以看这篇文章：Sequence IDs: Coming Soon to an Elasticsearch Cluster Near You。
+
+_seq_no在Lucene中的映射：
+
+
+
+Elasticsearch中_seq_no的作用有两个，一是通过doc_id查询到该文档的seq_no，二是通过seq_no范围查找相关文档，所以也就需要存储为Index和DocValues（或者Store）。由于是在冲突检测时才需要读取文档的_seq_no，而且此时只需要读取_seq_no，不需要其他字段，这时候存储为列式存储的DocValues比Store在性能上更好一些。
+
+_seq_no是严格递增的，写入Lucene的顺序也是递增的，所以DocValues存储类型可以设置为Sorted。
+
+另外，_seq_no的索引应该仅需要支持存储DocId就可以了，不需要FREQS、POSITIONS和分词。如果多存储了这些，对功能也没影响，就是多占了一点资源而已。
+
+_primary_term
+_primary_term也和_seq_no一样是一个整数，每当Primary Shard发生重新分配时，比如重启，Primary选举等，_primary_term会递增1。
+
+_primary_term主要是用来恢复数据时处理当多个文档的_seq_no一样时的冲突，避免Primary Shard上的写入被覆盖。
+
+
+
+Elasticsearch中_primary_term只需要通过doc_id读取到即可，所以只需要保存为DocValues就可以了.
+
+_version
+Elasticsearch中每个Doc都会有一个Version，该Version可以由用户指定，也可以由系统自动生成。如果是系统自动生成，那么每次Version都是递增1。
+
+_version是实时的，不受搜索的近实时性影响，原因是可以通过_uid从内存中versionMap或者TransLog中读取到。
+
+Version在Lucene中也是映射为一个特殊的Field存在。
+
+
+
+Elasticsearch中Version字段的主要目的是通过doc_id读取Version，所以Version只要存储为DocValues就可以了，类似于KeyValue存储。
+
+Elasticsearch通过使用version来保证对文档的变更能以正确的顺序执行，避免乱序造成的数据丢失：
+
+首次写入Doc的时候，会为Doc分配一个初始的Version：V0，该值根据VersionType不同而不同。
+再次写入Doc的时候，如果Request中没有指定Version，则会先加锁，然后去读取该Doc的最大版本V1，然后将V1+1后的新版本写入Lucene中。
+再次写入Doc的时候，如果Request中指定了Version：V1，则继续会先加锁，然后去读该Doc的最大版本V2，判断V1==V2，如果不相等，则发生版本冲突。否则版本吻合，继续写入Lucene。
+当做部分更新的时候，会先通过GetRequest读取当前id的完整Doc和V1，接着和当前Request中的Doc合并为一个完整Doc。然后执行一些逻辑后，加锁，再次读取该Doc的最大版本号V2，判断V1==V2，如果不相等，则在刚才执行其他逻辑时被其他线程更改了当前文档，需要报错后重试。如果相等，则期间没有其他线程修改当前文档，继续写入Lucene中。这个过程就是一个典型的read-then-update事务。
+_seq_no 与 _version的区别   
+_seq_no 与 _version的区别
+
+The _version field may not uniquely identify document content during a network partition (STATUS: ONGOING)
+
+When a primary has been partitioned away from the cluster there is a short period of time until it detects this. During that time it will continue indexing writes locally, thereby updating document versions. When it tries to replicate the operation, however, it will discover that it is partitioned away. It won’t acknowledge the write and will wait until the partition is resolved to negotiate with the master on how to proceed. The master will decide to either fail any replicas which failed to index the operations on the primary or tell the primary that it has to step down because a new primary has been chosen in the meantime. Since the old primary has already written documents, clients may already have read from the old primary before it shuts itself down. The version numbers of these reads may not be unique if the new primary has already accepted writes for the same document (see #19269).
+
+We are currently implementing Sequence numbers #10708 (https://github.com/elastic/elasticsearch/issues/10708) which better track primary changes. Sequence numbers thus provide a basis for uniquely identifying writes even in the presence of network partitions and will replace _version in operations that require this.
+
+当一个主分片从集群中脱离时，集群需要花费一段很短的时候来识别（识别有分片脱离）。在此期间， 他将在本地继续索引写入，从而更新文档(更新后版本号会加一，也被修改)。但是当尝试将数据复制到副本分片时，由master节点决定 此复制操作是否失败或者告诉改主分片必须停止应为已经选择了新的主分片（主分片不可用时， master会将改主分片对应的副本分片提升为主分片）。由于 old primary已经写入了文档，在old primary关闭之前可能已经被客户端读取到了，读取到的文档的版本号假设是version= 1， 副本分片中该文档的version= 0 ，副本分片被提升为主分片之后， 其他线程对该文档又进行了update操作，版本号可能更改为2、3、4等，这就导致从old primary查询的文档版本号与new primary的版本号不一致。
+
+当前正在实施的序列号 Sequence numbers （_seq_no）可以更好的追踪primary 分片的变动。即使在网络抖动导致的节点脱离集群的情景中，仍然能唯一标识一个写操作。
+
+ 
